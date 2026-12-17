@@ -14,7 +14,7 @@
   <meta name="theme-color" content="#0e0a07"/>
 
   <!-- Preload ambient audio (portfolio pick) -->
-  <link rel="preload" href="assets/portfolio-ambient.wav" as="audio" type="audio/wav">
+  <link rel="preload" href="assets/quiet-orbit.mp3" as="audio" type="audio/mpeg">
 
   <!-- Fonts (Marcellus for display, Inter for UI, IBM Plex Mono for code) -->
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -894,7 +894,7 @@
     (function(){
       const btn = document.getElementById('musicToggle');
       if(!btn) return;
-      const audio = new Audio('assets/portfolio-ambient.wav');
+      const audio = new Audio('assets/quiet-orbit.mp3');
       audio.loop = true; audio.preload = 'auto'; audio.volume = 0.0;
       let targetVol = 0.20;
       let fadeIv = null;
@@ -925,8 +925,6 @@
       setBtn(false);
       btn.addEventListener('click', async ()=>{ if(btn.dataset.on==='1'){ pause(); } else { await play(); } });
 
-      const once = async ()=>{ window.removeEventListener('pointerdown', once); await play(); };
-      window.addEventListener('pointerdown', once, { once: true });
     })();
 
     // Contact form (Formspree)
