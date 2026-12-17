@@ -14,7 +14,7 @@
   <meta name="theme-color" content="#0e0a07"/>
 
   <!-- Preload ambient audio (portfolio pick) -->
-  <link rel="preload" href="assets/quiet-orbit.mp3" as="audio" type="audio/mpeg">
+  <link rel="preload" href="assets/quiet-orbit.mp3?v=low" as="audio" type="audio/mpeg">
 
   <!-- Fonts (Marcellus for display, Inter for UI, IBM Plex Mono for code) -->
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -893,38 +893,42 @@
     // Ambient music (portfolio track)
     (function(){
       const btn = document.getElementById('musicToggle');
-      if(!btn) return;
-      const audio = new Audio('assets/quiet-orbit.mp3');
-      audio.loop = true; audio.preload = 'auto'; audio.volume = 0.0;
-      let targetVol = 0.20;
-      let fadeIv = null;
+      if (!btn) return;
+      const audio = new Audio('assets/quiet-orbit.mp3?v=low');
+      audio.loop = true;
+      audio.preload = 'auto';
+      const interaction = new AbortController();
 
-      function setBtn(on){
-        btn.dataset.on = on ? '1' : '0';
-        btn.innerHTML = on
+      function updateButton(playing) {
+        btn.dataset.on = playing ? '1' : '0';
+        btn.setAttribute('aria-pressed', String(playing));
+        btn.setAttribute('aria-label', playing ? 'Pause ambient sound' : 'Play ambient sound');
+        btn.innerHTML = playing
           ? '<i class="fa-solid fa-pause"></i><span class="hidden sm:inline"> Ambient</span>'
           : '<i class="fa-solid fa-seedling"></i><span class="hidden sm:inline"> Ambient</span>';
       }
 
-      function fadeTo(v){
-        if(fadeIv) clearInterval(fadeIv);
-        const step = (v - audio.volume) / 20;
-        fadeIv = setInterval(()=>{
-          let nv = audio.volume + step;
-          if((step>0 && nv>=v) || (step<0 && nv<=v)){ nv = v; clearInterval(fadeIv); fadeIv=null; }
-          nv = Math.max(0, Math.min(1, nv));
-          audio.volume = nv;
-        }, 50);
+      function play() {
+        audio.play().then(() => interaction.abort(), () => {});
       }
 
-      async function play(){
-        try{ await audio.play(); setBtn(true); fadeTo(targetVol); }catch{}
+      function playAfterInteraction(event) {
+        if (event.target instanceof Node && btn.contains(event.target)) return;
+        interaction.abort();
+        play();
       }
-      function pause(){ fadeTo(0.0); setTimeout(()=>{ try{ audio.pause(); }catch{} setBtn(false); }, 1100); }
 
-      setBtn(false);
-      btn.addEventListener('click', async ()=>{ if(btn.dataset.on==='1'){ pause(); } else { await play(); } });
-
+      audio.addEventListener('play', () => updateButton(true));
+      audio.addEventListener('pause', () => updateButton(false));
+      updateButton(false);
+      btn.addEventListener('click', () => {
+        interaction.abort();
+        if (audio.paused) play();
+        else audio.pause();
+      });
+      window.addEventListener('click', playAfterInteraction, { signal: interaction.signal });
+      window.addEventListener('keydown', playAfterInteraction, { signal: interaction.signal });
+      play();
     })();
 
     // Contact form (Formspree)
